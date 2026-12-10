@@ -1,5 +1,6 @@
 package com.habitly.app
 
+import com.habitly.app.ui.dayWord
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,7 @@ import java.time.LocalDate
 
 data class Notice(val text: String, val undo: String? = null)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val resources get() = AppLanguage.localized(getApplication()).resources
     val repo = (app as HabitlyApplication).repository
     val state = repo.states.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val appearance = repo.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, "light")
@@ -19,14 +21,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val notices = MutableSharedFlow<Notice>(extraBufferCapacity = 10)
     private val random = SecureRandom()
     fun showClockWarningOnce() {
-        if (getApplication<HabitlyApplication>().claimClockWarning()) message("Затемнение экрана предотвращается")
+        if (getApplication<HabitlyApplication>().claimClockWarning()) message(resources.getString(R.string.screen_stays_on))
     }
     fun message(text: String) { notices.tryEmit(Notice(text)) }
     fun action(block: suspend () -> Unit) {
         if (busy.value) return
         busy.value = true
         viewModelScope.launch {
-            try { block() } catch (e: Exception) { message(e.message ?: "Не удалось сохранить изменения") }
+            try { block() } catch (e: Exception) { message(if (e is RuleViolation) resources.getString(e.reason, *e.arguments) else resources.getString(R.string.save_failed)) }
             finally { busy.value = false }
         }
     }
@@ -35,9 +37,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val before = repo.read(); val after = repo.refresh()
             if (after.freezeEvents.size > before.freezeEvents.size) {
                 val recent = after.freezeEvents.drop(before.freezeEvents.size)
-                message(if (recent.any { it.delta < 0 }) "Заморозка защитила пропущенный день ❄" else "Запас заморозок обновлён ❄")
+                message(if (recent.any { it.delta < 0 }) resources.getString(R.string.freeze_protected) else resources.getString(R.string.freeze_replenished))
             }
-        } catch (e: Exception) { message(e.message ?: "Ошибка чтения данных") }
+        } catch (e: Exception) { message(if (e is RuleViolation) resources.getString(e.reason, *e.arguments) else resources.getString(R.string.read_failed)) }
     }
     fun complete(id: String) = action {
         val day = LocalDate.now()
@@ -54,25 +56,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val c = after.done(day).first { it.habitId == id }
         val extra = when {
-            day.toString() !in before!!.bonusDates && day.toString() in after.bonusDates -> " · Удвоение XP до полуночи!"
-            after.milestones.any { m -> before!!.milestones.none { it.days == m.days } } -> " · Открыта награда за серию 🔥"
-            celebrated -> " · Все задачи выполнены ✨"
+            day.toString() !in before!!.bonusDates && day.toString() in after.bonusDates -> resources.getString(R.string.bonus_unlocked)
+            after.milestones.any { m -> before!!.milestones.none { it.days == m.days } } -> resources.getString(R.string.milestone_unlocked)
+            celebrated -> resources.getString(R.string.all_tasks_done)
             else -> ""
         }
-        val reward = if (c.creditedXp < c.xp) "Не переусердствуйте! +${c.xp} XP в статистику, +${c.creditedXp} на баланс" else "+${c.xp} XP"
-        notices.emit(Notice("$reward$extra", c.id))
+        val reward = if (c.creditedXp < c.xp) resources.getString(R.string.earned_with_limit, c.xp, c.creditedXp) else resources.getString(R.string.xp_gain, c.xp)
+        notices.emit(Notice(reward + extra, c.id))
     }
-    fun undo(id: String) = action { repo.mutate { Engine.undo(it, id, LocalDate.now(), System.currentTimeMillis()) }; message("Отметка отменена") }
+    fun undo(id: String) = action { repo.mutate { Engine.undo(it, id, LocalDate.now(), System.currentTimeMillis()) }; message(resources.getString(R.string.completion_undone)) }
     fun claimMilestone(days: Int) = action {
         repo.mutate { Engine.claimMilestone(it, days, LocalDate.now(), System.currentTimeMillis()) }
-        message("Веха $days ${com.habitly.app.ui.dayWord(days)}: +${Engine.milestoneXp(days)} XP и +1 заморозка ❄")
+        message(resources.getString(R.string.milestone_reward, days, resources.dayWord(days), Engine.milestoneXp(days)))
     }
     fun deleteHabit(h: Habit) = action {
         repo.mutate { Engine.deleteHabit(it, h.id, LocalDate.now()) }
-        message("Привычка удалена. История и XP сохранены")
+        message(resources.getString(R.string.habit_deleted))
     }
-    fun save(habit: Habit) = action { repo.mutate { Engine.saveHabit(Engine.advance(it, LocalDate.now()), habit, LocalDate.now()) }; message("Задача сохранена") }
-    fun save(p: Product) = action { repo.mutate { Engine.writable(it, LocalDate.now()); Engine.saveProduct(it, p) }; message("Награда сохранена") }
+    fun save(habit: Habit) = action { repo.mutate { Engine.saveHabit(Engine.advance(it, LocalDate.now()), habit, LocalDate.now()) }; message(resources.getString(R.string.task_saved)) }
+    fun save(p: Product) = action { repo.mutate { Engine.writable(it, LocalDate.now()); Engine.saveProduct(it, p) }; message(resources.getString(R.string.reward_saved)) }
     fun archive(h: Habit, archived: Boolean) = action {
         val day = LocalDate.now()
         repo.mutate { old ->
@@ -82,7 +84,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val revision = last.copy(effective = day.plusDays(1).toString(), enabled = !archived)
             Engine.saveHabit(s, current.copy(archived = archived, autoArchivedBy = null, schedules = current.schedules.filter { it.effective < revision.effective } + revision), day)
         }
-        message(if (archived) "Задача в архиве. История сохранена" else "Задача восстановлена со следующего дня")
+        message(if (archived) resources.getString(R.string.task_archived) else resources.getString(R.string.task_restored))
     }
     fun move(h: Habit, offset: Int) = action {
         repo.mutate { s ->
@@ -93,8 +95,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(habits = s.habits.filter { it.archived } + sorted.mapIndexed { i, item -> item.copy(order = i) })
         }
     }
-    fun delete(p: Product) = action { repo.mutate { s -> s.copy(products = s.products.filterNot { it.id == p.id }) }; message("Товар удалён. Покупки сохранены") }
-    fun buy(p: Product, token: String) = action { repo.mutate { Engine.buy(it, p.id, token, LocalDate.now(), System.currentTimeMillis()) }; message("Награда ваша ✨") }
+    fun delete(p: Product) = action { repo.mutate { s -> s.copy(products = s.products.filterNot { it.id == p.id }) }; message(resources.getString(R.string.product_deleted)) }
+    fun buy(p: Product, token: String) = action { repo.mutate { Engine.buy(it, p.id, token, LocalDate.now(), System.currentTimeMillis(), p.name) }; message(resources.getString(R.string.reward_received)) }
     fun settings(p: Preferences) = action { repo.preferences(p); Reminders.schedule(getApplication(), p) }
     fun timerTime() = repo.timerTime()
     fun toggleTimer() = action { repo.mutate { it.copy(pomodoro = PomodoroRules.toggle(it.pomodoro, timerTime())) } }
@@ -105,5 +107,5 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.mutate { it.copy(pomodoro = timer) }
     }
     fun syncTimer() = action { repo.mutate { it } }
-    fun importState(s: AppState) = action { repo.replace(s); repo.refresh(); Reminders.schedule(getApplication(), s.preferences); message("Резервная копия восстановлена") }
+    fun importState(s: AppState) = action { repo.replace(s); repo.refresh(); Reminders.schedule(getApplication(), s.preferences); message(resources.getString(R.string.backup_restored)) }
 }

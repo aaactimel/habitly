@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import com.habitly.app.R
 import java.text.NumberFormat
-import java.util.Locale
+import android.content.res.Resources
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 val HeadFont = FontFamily(listOf(400, 500, 600, 700, 900).map { weight -> Font(R.font.unbounded, weight = FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight))) })
@@ -39,17 +39,30 @@ val Glyphs: List<ImageVector> = listOf(
     Icons.Outlined.AcUnit, Icons.Outlined.LocalFireDepartment, Icons.Outlined.Savings, Icons.Outlined.Eco,
     Icons.Outlined.Explore, Icons.Outlined.PeopleOutline, Icons.Outlined.PhoneAndroid, Icons.Outlined.SportsBasketball
 )
-val GlyphNames = listOf("Галочка", "Спорт", "Бег", "Велосипед", "Медитация", "Здоровье", "Вода", "Сон", "Книга", "Учёба", "Код", "Компьютер", "Работа", "Кисть", "Рисование", "Музыка", "Фото", "Письмо", "Дом", "Уборка", "Еда", "Кофе", "Забота", "Питомец", "Природа", "Солнце", "Языки", "Развитие", "Игры", "Видео", "Кино", "Аудио", "Покупки", "Подарок", "Путешествие", "Прогулка", "Лекарства", "Таймер", "Энергия", "Звезда", "Заморозка", "Стрик", "Сбережения", "Лист", "Открытия", "Общение", "Телефон", "Баскетбол")
-fun xp(n: Long): String = NumberFormat.getIntegerInstance(Locale.forLanguageTag("ru")).format(n)
-fun rateLabel(rate: Int): String {
-    val percent = java.math.BigDecimal(rate).movePointLeft(2).stripTrailingZeros().toPlainString().replace('.', ',')
-    return (if (rate > 0) "+" else "") + percent + "%"
+val GlyphNameIds = listOf(
+    R.string.icon_checkmark, R.string.icon_sport, R.string.icon_running, R.string.icon_bicycle,
+    R.string.icon_meditation, R.string.icon_health, R.string.icon_water, R.string.icon_sleep,
+    R.string.icon_book, R.string.icon_study, R.string.icon_code, R.string.icon_computer,
+    R.string.icon_work, R.string.icon_brush, R.string.icon_painting, R.string.icon_music,
+    R.string.icon_photo, R.string.icon_writing, R.string.icon_house, R.string.icon_cleaning,
+    R.string.icon_food, R.string.icon_coffee, R.string.icon_care, R.string.icon_pet,
+    R.string.icon_nature, R.string.icon_sun, R.string.icon_languages, R.string.icon_growth,
+    R.string.icon_games, R.string.icon_video, R.string.icon_cinema, R.string.icon_audio,
+    R.string.purchases, R.string.icon_gift, R.string.icon_travel, R.string.icon_walk,
+    R.string.icon_medicine, R.string.icon_timer, R.string.icon_energy, R.string.icon_star,
+    R.string.freeze, R.string.streak_label, R.string.icon_savings, R.string.icon_leaf,
+    R.string.icon_discoveries, R.string.icon_conversation, R.string.icon_phone, R.string.icon_basketball
+)
+fun Resources.xp(n: Long): String = NumberFormat.getIntegerInstance(configuration.locales[0]).format(n)
+fun Resources.rateLabel(rate: Int): String {
+    val percent = NumberFormat.getNumberInstance(configuration.locales[0]).format(java.math.BigDecimal(rate).movePointLeft(2))
+    return getString(if (rate > 0) R.string.rate_positive else R.string.rate_other, percent)
 }
-fun dayWord(n: Int): String = when {
-    n % 100 in 11..14 -> "дней"
-    n % 10 == 1 -> "день"
-    n % 10 in 2..4 -> "дня"
-    else -> "дней"
+fun Resources.dayWord(n: Int): String = when {
+    n % 100 in 11..14 -> getString(R.string.days_many)
+    n % 10 == 1 -> getString(R.string.days_one)
+    n % 10 in 2..4 -> getString(R.string.days_few)
+    else -> getString(R.string.days_many)
 }
 
 @Composable fun HabitlyTheme(choice: String, content: @Composable () -> Unit) {

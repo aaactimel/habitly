@@ -1,5 +1,7 @@
 package com.habitly.app.domain
 
+import com.habitly.app.R
+
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -56,7 +58,7 @@ object Engine {
     fun probability(n: Int) = 0.03 * ((n + 1) / 2)
     fun freezePrice(date: LocalDate): Long = if (date.dayOfMonth in setOf(10, 20, 23)) 3750 else 5000
     fun bonus(state: AppState, day: LocalDate) = day.toString() in state.bonusDates && day.toString() == state.maxDate
-    fun writable(state: AppState, day: LocalDate) = checkRule(day.toString() >= state.maxDate, "Дата телефона переведена назад. Операции станут доступны ${state.maxDate}.")
+    fun writable(state: AppState, day: LocalDate) = checkRule(day.toString() >= state.maxDate, R.string.clock_rollback, state.maxDate)
 
     /** A high-water mark prevents calendar event replay after clock/timezone rollback. */
     fun advance(input: AppState, today: LocalDate): AppState {
@@ -99,9 +101,9 @@ object Engine {
     fun claimMilestone(input: AppState, threshold: Int, day: LocalDate, time: Long): AppState {
         writable(input, day)
         val s = advance(input, day)
-        val milestone = s.milestones.firstOrNull { it.days == threshold } ?: throw RuleViolation("Эта веха ещё впереди")
+        val milestone = s.milestones.firstOrNull { it.days == threshold } ?: throw RuleViolation(R.string.milestone_locked)
         if (milestone.claimedDate != null) return s
-        checkRule(s.freezes < 2, "Запас заморозок полон. Награда сохранена: заберите её, когда появится место.")
+        checkRule(s.freezes < 2, R.string.freeze_reward_pending)
         val ref = "milestone:$threshold"
         return award(s.copy(
             milestones = s.milestones.map { if (it.days == threshold) it.copy(claimedDate = day.toString(), claimedTime = time, rewardXp = milestoneXp(threshold)) else it },
@@ -113,7 +115,7 @@ object Engine {
     fun deleteHabit(input: AppState, id: String, day: LocalDate): AppState {
         writable(input, day)
         val s = advance(input, day)
-        val h = s.habits.firstOrNull { it.id == id } ?: throw RuleViolation("Задача не найдена")
+        val h = s.habits.firstOrNull { it.id == id } ?: throw RuleViolation(R.string.task_missing)
         if (h.deleted) return s
         val effective = day.plusDays(1).toString()
         val history = h.schedules.filter { it.effective < effective } + h.schedules.last().copy(effective = effective, enabled = false)
@@ -133,8 +135,8 @@ object Engine {
     fun complete(input: AppState, id: String, day: LocalDate, time: Long, roll: Double): AppState {
         writable(input, day)
         var s = advance(input, day)
-        val task = s.habits.firstOrNull { it.id == id } ?: throw RuleViolation("Задача не найдена")
-        checkRule(!task.archived && !task.deleted && due(task, day), "Задача не запланирована на сегодня")
+        val task = s.habits.firstOrNull { it.id == id } ?: throw RuleViolation(R.string.task_missing)
+        checkRule(!task.archived && !task.deleted && due(task, day), R.string.task_not_due)
         if (s.done(day).any { it.habitId == id }) return s
         val old = s.completions.lastOrNull { it.habitId == id && it.date == day.toString() }?.let {
             if (task.targetCount > 0 && it.xp > 100) it.copy(base = 100, xp = 100, rateBps = 0, doubleXp = false, finite = true) else it
@@ -157,47 +159,47 @@ object Engine {
     fun undo(input: AppState, completionId: String, day: LocalDate, time: Long): AppState {
         writable(input, day)
         val s = advance(input, day)
-        val c = s.completions.firstOrNull { it.id == completionId } ?: throw RuleViolation("Отметка не найдена")
+        val c = s.completions.firstOrNull { it.id == completionId } ?: throw RuleViolation(R.string.completion_missing)
         if (c.voided) return s
-        checkRule(c.date == day.toString(), "Отменить можно только сегодняшнюю отметку")
-        checkRule(s.balance >= c.creditedXp, "Эти XP уже потрачены. Для отмены нужно ещё ${c.creditedXp - s.balance} XP.")
+        checkRule(c.date == day.toString(), R.string.undo_today_only)
+        checkRule(s.balance >= c.creditedXp, R.string.undo_xp_spent, c.creditedXp - s.balance)
         val h = s.habits.first { it.id == c.habitId }
         val restore = h.autoArchivedBy == c.id && !h.deleted
-        checkRule(!restore || s.habits.count { !it.archived } < 15, "Для отмены освободите место среди 15 активных задач")
+        checkRule(!restore || s.habits.count { !it.archived } < 15, R.string.undo_needs_slot)
         val habits = if (!restore) s.habits else s.habits.map {
             if (it.id != h.id) it else it.copy(archived = false, autoArchivedBy = null, schedules = it.schedules.dropLast(1) + it.schedules.last().copy(enabled = true))
         }
         return s.copy(habits = habits, completions = s.completions.map { if (it.id == c.id) it.copy(voided = true) else it }, ledger = s.ledger + Ledger(ref = c.id, kind = "undo", amount = -c.creditedXp, date = day.toString(), time = time))
     }
-    fun buy(input: AppState, productId: String, token: String, day: LocalDate, time: Long): AppState {
+    fun buy(input: AppState, productId: String, token: String, day: LocalDate, time: Long, systemProductName: String = productId): AppState {
         writable(input, day)
         var s = advance(input, day)
         if (s.purchases.any { it.id == token }) return s
         val system = productId == "freeze"
-        val p = if (system) Product(id = "freeze", name = "Заморозка", price = freezePrice(day), icon = 40, color = 0xFF63B9E9, created = s.started, dailyLimit = 1) else s.products.firstOrNull { it.id == productId && !it.archived } ?: throw RuleViolation("Товар недоступен")
-        checkRule(p.dailyLimit == 0 || s.purchasesToday(p.id, day) < p.dailyLimit, "Дневной лимит покупок исчерпан. Снова доступно после 00:00.")
-        checkRule(!system || s.freezes < 2, "У вас уже 2 заморозки")
-        checkRule(s.balance >= p.price, "Не хватает ${p.price - s.balance} XP")
+        val p = if (system) Product(id = "freeze", name = systemProductName, price = freezePrice(day), icon = 40, color = 0xFF63B9E9, created = s.started, dailyLimit = 1) else s.products.firstOrNull { it.id == productId && !it.archived } ?: throw RuleViolation(R.string.product_unavailable)
+        checkRule(p.dailyLimit == 0 || s.purchasesToday(p.id, day) < p.dailyLimit, R.string.daily_purchase_limit)
+        checkRule(!system || s.freezes < 2, R.string.freeze_capacity)
+        checkRule(s.balance >= p.price, R.string.xp_shortfall, p.price - s.balance)
         val purchase = Purchase(token, p.id, p.name, p.icon, p.color, p.price, day.toString(), time, p.dailyLimit)
         s = s.copy(purchases = s.purchases + purchase, ledger = s.ledger + Ledger(ref = token, kind = "purchase", amount = -p.price, date = day.toString(), time = time), freezes = s.freezes + if (system) 1 else 0, freezeEvents = if (system) s.freezeEvents + FreezeEvent("buy:$token", day.toString(), 1, "purchase") else s.freezeEvents)
         return award(s, day)
     }
     fun saveHabit(s: AppState, habit: Habit, day: LocalDate): AppState {
         writable(s, day)
-        checkRule(!habit.deleted && s.habits.none { it.id == habit.id && it.deleted }, "Эта привычка удалена")
-        checkRule(habit.name.isNotBlank() && habit.name.length <= 80, "Название: от 1 до 80 символов")
-        checkRule(habit.targetCount in 0..99, "Количество выполнений: от 1 до 99")
-        checkRule(habit.reward in 1..if (habit.targetCount > 0) 100 else 500, "Награда: до 100 XP для задач «Х раз», до 500 XP для привычек")
-        checkRule(habit.archived || habit.targetCount == 0 || s.completions.count { !it.voided && it.habitId == habit.id } < habit.targetCount, "Лимит выполнений достигнут. Увеличьте количество перед восстановлением")
-        checkRule(habit.schedules.all { it.every in 1..36500 }, "Период: от 1 до 36500 дней")
-        checkRule(s.habits.count { !it.archived && it.id != habit.id } < 15 || habit.archived, "Можно иметь до 15 активных задач")
+        checkRule(!habit.deleted && s.habits.none { it.id == habit.id && it.deleted }, R.string.habit_removed)
+        checkRule(habit.name.isNotBlank() && habit.name.length <= 80, R.string.name_length)
+        checkRule(habit.targetCount in 0..99, R.string.invalid_target)
+        checkRule(habit.reward in 1..if (habit.targetCount > 0) 100 else 500, R.string.invalid_reward)
+        checkRule(habit.archived || habit.targetCount == 0 || s.completions.count { !it.voided && it.habitId == habit.id } < habit.targetCount, R.string.target_reached)
+        checkRule(habit.schedules.all { it.every in 1..36500 }, R.string.invalid_interval)
+        checkRule(s.habits.count { !it.archived && it.id != habit.id } < 15 || habit.archived, R.string.active_task_limit)
         return s.copy(habits = s.habits.filterNot { it.id == habit.id } + habit)
     }
     fun saveProduct(s: AppState, p: Product): AppState {
-        checkRule(p.name.isNotBlank() && p.name.length <= 80 && p.description.length <= 500, "Проверьте название и описание")
-        checkRule(p.price in 1..MAX_PRICE, "Цена: от 1 до 1 000 000 000 000 XP")
-        checkRule(p.dailyLimit in 0..100, "Лимит: от 0 до 100 покупок в день; 0 — без ограничений")
-        checkRule(s.products.count { !it.archived && it.id != p.id } < 29 || p.archived, "Можно иметь до 29 своих активных товаров")
+        checkRule(p.name.isNotBlank() && p.name.length <= 80 && p.description.length <= 500, R.string.invalid_product)
+        checkRule(p.price in 1..MAX_PRICE, R.string.invalid_price)
+        checkRule(p.dailyLimit in 0..100, R.string.invalid_purchase_limit)
+        checkRule(s.products.count { !it.archived && it.id != p.id } < 29 || p.archived, R.string.active_product_limit)
         return s.copy(products = s.products.filterNot { it.id == p.id } + p)
     }
     fun award(s: AppState, day: LocalDate): AppState {

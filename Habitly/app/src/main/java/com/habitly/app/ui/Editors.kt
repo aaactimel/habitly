@@ -1,6 +1,13 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.habitly.app.ui
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import com.habitly.app.AppLanguage
+import androidx.compose.ui.platform.LocalResources
+
+import com.habitly.app.R
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -23,24 +30,26 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable private fun Appearance(icon: Int, color: Long, setIcon: (Int) -> Unit, setColor: (Long) -> Unit) {
-    Text("Цвет", style = MaterialTheme.typography.titleMedium)
+    val resources = LocalResources.current
+    Text(resources.getString(R.string.color), style = MaterialTheme.typography.titleMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Palette.forEachIndexed { index, c ->
-            IconButton(onClick = { setColor(c) }, modifier = Modifier.size(44.dp).semantics { contentDescription = "Цвет ${index + 1}"; selected = c == color }.border(if (c == color) 3.dp else 0.dp, if (c == color) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)) {
+            IconButton(onClick = { setColor(c) }, modifier = Modifier.size(44.dp).semantics { contentDescription = resources.getString(R.string.color_number, index + 1); selected = c == color }.border(if (c == color) 3.dp else 0.dp, if (c == color) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)) {
                 Surface(Modifier.size(30.dp), color = Color(c), shape = CircleShape) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) }
             }
         }
     }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) { Glyph(icon, Color(color)); Spacer(Modifier.width(12.dp)); TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Свернуть иконки" else "Выбрать иконку · 48") } }
+    Row(verticalAlignment = Alignment.CenterVertically) { Glyph(icon, Color(color)); Spacer(Modifier.width(12.dp)); TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) resources.getString(R.string.collapse_icons) else resources.getString(R.string.choose_icon)) } }
     if (expanded) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Glyphs.forEachIndexed { index, glyph ->
-            FilledTonalIconButton(onClick = { setIcon(index) }, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = if (icon == index) Color(color).copy(alpha = .25f) else MaterialTheme.colorScheme.background)) { Icon(glyph, GlyphNames[index], tint = if (icon == index) Color(color) else MaterialTheme.colorScheme.onSurfaceVariant) }
+            FilledTonalIconButton(onClick = { setIcon(index) }, colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = if (icon == index) Color(color).copy(alpha = .25f) else MaterialTheme.colorScheme.background)) { Icon(glyph, resources.getString(GlyphNameIds[index]), tint = if (icon == index) Color(color) else MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
 
 @Composable fun HabitEditor(h: Habit?, state: AppState, today: LocalDate, close: () -> Unit, save: (Habit) -> Unit, archive: (Habit) -> Unit, delete: (Habit) -> Unit) {
+    val resources = LocalResources.current
     var deleting by remember { mutableStateOf(false) }
     var name by rememberSaveable(h?.id) { mutableStateOf(h?.name ?: "") }
     var reward by rememberSaveable(h?.id) { mutableStateOf(h?.reward?.toString() ?: "50") }
@@ -57,28 +66,28 @@ import java.time.format.DateTimeFormatter
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = close, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).imePadding().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (h == null) "Новая привычка" else "Ваша привычка", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text("Название") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(if (h == null) resources.getString(R.string.new_habit) else resources.getString(R.string.your_habit), style = MaterialTheme.typography.headlineSmall)
+            OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text(resources.getString(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Appearance(icon, color, { icon = it }, { color = it })
-            OutlinedTextField(reward, { if (it.length <= 4) reward = it.filter(Char::isDigit) }, label = { Text("Награда · 1–$maxReward XP") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = reward.isNotBlank() && reward.toIntOrNull() !in 1..maxReward, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 50, 100, 200).filter { it <= maxReward }.forEach { n -> FilterChip(selected = reward == n.toString(), onClick = { reward = n.toString() }, label = { Text("$n") }) } }
+            OutlinedTextField(reward, { if (it.length <= 4) reward = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.reward_range, maxReward)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = reward.isNotBlank() && reward.toIntOrNull() !in 1..maxReward, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 50, 100, 200).filter { it <= maxReward }.forEach { n -> FilterChip(selected = reward == n.toString(), onClick = { reward = n.toString() }, label = { Text(n.toString()) }) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !finite && every == "1", onClick = { finite = false; every = "1" }, label = { Text("Каждый день") })
-                FilterChip(selected = !finite && every != "1", onClick = { finite = false; every = "3" }, label = { Text("Каждые X дней") })
-                FilterChip(selected = finite, onClick = { finite = true; every = "1"; if ((reward.toIntOrNull() ?: 0) > 100) reward = "100" }, label = { Text("Х раз") })
+                FilterChip(selected = !finite && every == "1", onClick = { finite = false; every = "1" }, label = { Text(resources.getString(R.string.daily)) })
+                FilterChip(selected = !finite && every != "1", onClick = { finite = false; every = "3" }, label = { Text(resources.getString(R.string.every_x_days)) })
+                FilterChip(selected = finite, onClick = { finite = true; every = "1"; if ((reward.toIntOrNull() ?: 0) > 100) reward = "100" }, label = { Text(resources.getString(R.string.finite_task)) })
             }
             if (finite) {
-                OutlinedTextField(count, { if (it.length <= 2) count = it.filter(Char::isDigit) }, label = { Text("Всего выполнений · 1–99") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("По одному выполнению в день, затем в архив. До 100 XP за выполнение, включая бонусы. Уже выполнено: ${state.completions.count { !it.voided && it.habitId == h?.id }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else if (every != "1") OutlinedTextField(every, { if (it.length <= 5) every = it.filter(Char::isDigit) }, label = { Text("Интервал · 1–36500 дней") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(count, { if (it.length <= 2) count = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.completion_target)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(resources.getString(R.string.completion_target_hint, state.completions.count { !it.voided && it.habitId == h?.id }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (every != "1") OutlinedTextField(every, { if (it.length <= 5) every = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.interval_range)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = {
                 val d = LocalDate.parse(start)
                 DatePickerDialog(context, pickerTheme, { _, y, m, date -> start = LocalDate.of(y, m + 1, date).toString() }, d.year, d.monthValue - 1, d.dayOfMonth).apply {
                     datePicker.minDate = LocalDate.of(2000, 1, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                     datePicker.maxDate = LocalDate.of(2200, 12, 31).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                 }.show()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Начало: ${LocalDate.parse(start).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))}") }
-            if (h != null) Text("Изменение расписания действует с завтрашнего дня. Прошлые XP сохранятся.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.start_date, LocalDate.parse(start).format(DateTimeFormatter.ofPattern(resources.getString(R.string.habit_date_pattern))))) }
+            if (h != null) Text(resources.getString(R.string.schedule_edit_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = {
                 val effective = if (h == null) today else today.plusDays(1)
                 val revision = Schedule(effective.toString(), start, every.toInt(), enabled = h?.archived != true)
@@ -87,9 +96,9 @@ import java.time.format.DateTimeFormatter
                 val schedules = if (changed) oldSchedules.filter { it.effective < effective.toString() } + revision else oldSchedules
                 save(Habit(id = h?.id ?: newId(), name = name.trim(), reward = reward.toInt(), icon = icon, color = color, created = h?.created ?: today.toString(), schedules = schedules, archived = h?.archived ?: false, order = h?.order ?: ((state.habits.maxOfOrNull { it.order } ?: -1) + 1), targetCount = if (finite) count.toInt() else 0, autoArchivedBy = h?.autoArchivedBy))
                 close()
-            }, enabled = valid, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Сохранить") }
-            if (h != null && !h.archived) TextButton(onClick = { archive(h); close() }, modifier = Modifier.fillMaxWidth()) { Text("Архивировать привычку") }
-            if (h != null) TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) { Text("Удалить привычку", color = MaterialTheme.colorScheme.error) }
+            }, enabled = valid, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(resources.getString(R.string.save)) }
+            if (h != null && !h.archived) TextButton(onClick = { archive(h); close() }, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.archive_habit)) }
+            if (h != null) TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.delete_habit), color = MaterialTheme.colorScheme.error) }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -97,13 +106,15 @@ import java.time.format.DateTimeFormatter
 }
 
 @Composable fun DeleteHabitDialog(habit: Habit, close: () -> Unit, confirm: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("Удалить привычку?") },
-        text = { Text("«${habit.name}» исчезнет из списка и архива. История выполнения, XP и статистика сохранятся. Восстановить привычку будет нельзя.") },
-        confirmButton = { TextButton(onClick = confirm) { Text("Удалить", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = close) { Text("Отмена") } })
+    val resources = LocalResources.current
+    AlertDialog(onDismissRequest = close, title = { Text(resources.getString(R.string.delete_habit_title)) },
+        text = { Text(resources.getString(R.string.delete_habit_body, habit.name)) },
+        confirmButton = { TextButton(onClick = confirm) { Text(resources.getString(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = close) { Text(resources.getString(R.string.cancel)) } })
 }
 
 @Composable fun ProductEditor(p: Product?, today: LocalDate, close: () -> Unit, save: (Product) -> Unit, delete: (Product) -> Unit) {
+    val resources = LocalResources.current
     var name by rememberSaveable(p?.id) { mutableStateOf(p?.name ?: "") }
     var price by rememberSaveable(p?.id) { mutableStateOf(p?.price?.toString() ?: "500") }
     var dailyLimit by rememberSaveable(p?.id) { mutableStateOf(p?.dailyLimit?.toString() ?: "0") }
@@ -114,48 +125,62 @@ import java.time.format.DateTimeFormatter
     val valid = name.trim().isNotBlank() && price.toLongOrNull() in 1..Engine.MAX_PRICE && dailyLimit.toIntOrNull() in 0..100
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).imePadding().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (p == null) "Своя награда" else "Ваша награда", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text("Название") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(if (p == null) resources.getString(R.string.new_reward) else resources.getString(R.string.your_reward), style = MaterialTheme.typography.headlineSmall)
+            OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text(resources.getString(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Appearance(icon, color, { icon = it }, { color = it })
-            OutlinedTextField(price, { if (it.length <= 13) price = it.filter(Char::isDigit) }, label = { Text("Стоимость в XP") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, isError = price.isNotBlank() && price.toLongOrNull() !in 1..Engine.MAX_PRICE, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(dailyLimit, { if (it.length <= 3) dailyLimit = it.filter(Char::isDigit) }, label = { Text("Покупок в день · 0–100") }, supportingText = { Text("0 — без ограничений. Сброс каждый день в 00:00.") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, isError = dailyLimit.toIntOrNull() !in 0..100, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(description, { if (it.length <= 500) description = it }, label = { Text("Описание · необязательно") }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
-            Button(onClick = { save(Product(p?.id ?: newId(), name.trim(), price.toLong(), description.trim(), icon, color, p?.created ?: today.toString(), p?.archived ?: false, dailyLimit.toInt())); close() }, enabled = valid, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Сохранить") }
+            OutlinedTextField(price, { if (it.length <= 13) price = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.xp_cost)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, isError = price.isNotBlank() && price.toLongOrNull() !in 1..Engine.MAX_PRICE, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(dailyLimit, { if (it.length <= 3) dailyLimit = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.purchases_per_day)) }, supportingText = { Text(resources.getString(R.string.purchase_limit_hint)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, isError = dailyLimit.toIntOrNull() !in 0..100, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(description, { if (it.length <= 500) description = it }, label = { Text(resources.getString(R.string.description_optional)) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
+            Button(onClick = { save(Product(p?.id ?: newId(), name.trim(), price.toLong(), description.trim(), icon, color, p?.created ?: today.toString(), p?.archived ?: false, dailyLimit.toInt())); close() }, enabled = valid, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(resources.getString(R.string.save)) }
             if (p != null) {
-                TextButton(onClick = { save(p.copy(archived = !p.archived)); close() }, modifier = Modifier.fillMaxWidth()) { Text(if (p.archived) "Восстановить" else "В архив") }
-                TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) { Text("Удалить товар", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { save(p.copy(archived = !p.archived)); close() }, modifier = Modifier.fillMaxWidth()) { Text(if (p.archived) resources.getString(R.string.restore) else resources.getString(R.string.archive_action)) }
+                TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.delete_product), color = MaterialTheme.colorScheme.error) }
             }
             Spacer(Modifier.height(16.dp))
         }
     }
-    if (deleting && p != null) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Удалить награду?") }, text = { Text("История покупок сохранится.") }, confirmButton = { TextButton(onClick = { delete(p); close() }) { Text("Удалить") } }, dismissButton = { TextButton(onClick = { deleting = false }) { Text("Отмена") } })
+    if (deleting && p != null) AlertDialog(onDismissRequest = { deleting = false }, title = { Text(resources.getString(R.string.delete_reward_title)) }, text = { Text(resources.getString(R.string.purchase_history_preserved)) }, confirmButton = { TextButton(onClick = { delete(p); close() }) { Text(resources.getString(R.string.delete)) } }, dismissButton = { TextButton(onClick = { deleting = false }) { Text(resources.getString(R.string.cancel)) } })
 }
 
 @Composable fun SettingsScreen(s: AppState, theme: (String) -> Unit, reminders: (Boolean) -> Unit, time: () -> Unit, export: () -> Unit, import: () -> Unit, manage: () -> Unit, licenses: () -> Unit) {
+    val resources = LocalResources.current
+    val activity = androidx.activity.compose.LocalActivity.current
     val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Panel {
-            Text("Ваше настроение", style = MaterialTheme.typography.titleLarge)
-            listOf("light" to "Light · Duolingo", "dark" to "Dark · Forest Night", "tokyo" to "Tokyo Night", "oled" to "OLED Black", "system" to "Как в системе").forEach { (key, title) ->
+            Text(resources.getString(R.string.language), style = MaterialTheme.typography.titleLarge)
+            listOf(AppLanguage.ENGLISH to R.string.language_english, AppLanguage.RUSSIAN to R.string.language_russian).forEach { (tag, label) ->
+                val selected = resources.configuration.locales[0].toLanguageTag() == tag
+                Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                    activity?.let { AppLanguage.select(it, tag) }
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = selected, onClick = null)
+                    Text(resources.getString(label))
+                }
+            }
+        }
+        Panel {
+            Text(resources.getString(R.string.mood), style = MaterialTheme.typography.titleLarge)
+            listOf("light" to resources.getString(R.string.theme_light), "dark" to resources.getString(R.string.theme_dark), "tokyo" to resources.getString(R.string.theme_tokyo), "oled" to resources.getString(R.string.theme_oled), "system" to resources.getString(R.string.theme_system)).forEach { (key, title) ->
                 Row(Modifier.fillMaxWidth().clickable { theme(key) }, verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = s.preferences.theme == key, onClick = { theme(key) }); Text(title) }
             }
         }
         Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Напоминания", style = MaterialTheme.typography.titleMedium); Text("Только о незавершённых задачах", style = MaterialTheme.typography.bodySmall) }; Switch(checked = s.preferences.reminders, onCheckedChange = reminders) }
-            TextButton(onClick = time, enabled = s.preferences.reminders) { Text("Время: %02d:%02d".format(s.preferences.hour, s.preferences.minute)) }
-            Text("Android может немного отложить уведомление для экономии батареи.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(resources.getString(R.string.reminders), style = MaterialTheme.typography.titleMedium); Text(resources.getString(R.string.unfinished_tasks_only), style = MaterialTheme.typography.bodySmall) }; Switch(checked = s.preferences.reminders, onCheckedChange = reminders) }
+            TextButton(onClick = time, enabled = s.preferences.reminders) { Text(resources.getString(R.string.reminder_time, s.preferences.hour, s.preferences.minute)) }
+            Text(resources.getString(R.string.reminder_delay_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Panel {
-            Text("Ваши данные", style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = manage) { Text("Задачи, порядок и архив") }
-            TextButton(onClick = export) { Text("Экспортировать JSON") }
-            TextButton(onClick = import) { Text("Восстановить из JSON") }
-            Text("Данные хранятся на этом устройстве. Сохраняйте копию перед удалением приложения.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(resources.getString(R.string.your_data), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = manage) { Text(resources.getString(R.string.manage_tasks)) }
+            TextButton(onClick = export) { Text(resources.getString(R.string.export_json)) }
+            TextButton(onClick = import) { Text(resources.getString(R.string.import_json)) }
+            Text(resources.getString(R.string.local_data_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Panel {
-            Text("Написано полностью Codex", style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { runCatching { uriHandler.openUri("https://openai.com") } }) { Text("openai.com ↗") }
+            Text(resources.getString(R.string.created_by), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { runCatching { uriHandler.openUri("https://openai.com") } }) { Text(resources.getString(R.string.openai_link)) }
         }
-        TextButton(onClick = licenses, modifier = Modifier.fillMaxWidth()) { Text("Habitly 1.3.0 · О приложении и лицензии") }
+        TextButton(onClick = licenses, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.about_version)) }
     }
 }

@@ -1,5 +1,7 @@
 package com.habitly.app.domain
 
+import com.habitly.app.R
+
 import kotlinx.serialization.Serializable
 
 @Serializable data class Pomodoro(
@@ -21,7 +23,7 @@ object PomodoroRules {
         else p.wallDeadline - now.wall).coerceAtMost(p.remainingMs)
     fun remaining(p: Pomodoro, now: TimerTime) = if (p.running) delta(p, now).coerceAtLeast(0) else p.remainingMs
     fun configure(work: Int, rest: Int, cycles: Int, longEnabled: Boolean = false, longMinutes: Int = 15, longEvery: Int = 4): Pomodoro {
-        checkRule(work in 1..180 && rest in 1..120 && cycles in 1..100 && longMinutes in 1..180 && longEvery in 1..100, "Проверьте длительности и количество циклов")
+        checkRule(work in 1..180 && rest in 1..120 && cycles in 1..100 && longMinutes in 1..180 && longEvery in 1..100, R.string.invalid_timer_settings)
         return Pomodoro(workMinutes = work, breakMinutes = rest, cycles = cycles, remainingMs = work * 60_000L,
             longBreakEnabled = longEnabled, longBreakMinutes = longMinutes, longBreakEvery = longEvery)
     }

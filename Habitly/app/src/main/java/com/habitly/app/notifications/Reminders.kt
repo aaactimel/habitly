@@ -1,5 +1,7 @@
 package com.habitly.app.notifications
 
+import com.habitly.app.R
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,6 +33,7 @@ object Reminders {
 }
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        val resources = AppLanguage.localized(applicationContext).resources
         val repo = (applicationContext as HabitlyApplication).repository
         return try {
             val now = ZonedDateTime.now(); val day = now.toLocalDate()
@@ -43,10 +46,10 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 // Claim date before notifying: a process restart cannot post the same reminder twice.
                 repo.mutate { it.copy(lastReminder = day.toString()) }
                 val manager = applicationContext.getSystemService(NotificationManager::class.java)
-                manager.createNotificationChannel(NotificationChannel("habits", "Напоминания", NotificationManager.IMPORTANCE_DEFAULT))
+                manager.createNotificationChannel(NotificationChannel("habits", resources.getString(R.string.reminders), NotificationManager.IMPORTANCE_DEFAULT))
                 val intent = PendingIntent.getActivity(applicationContext, 0, Intent(applicationContext, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                val notification = NotificationCompat.Builder(applicationContext, "habits").setSmallIcon(com.habitly.app.R.drawable.ic_notification).setContentTitle("Немного времени для себя")
-                    .setContentText("На сегодня осталось задач: $remaining").setContentIntent(intent).setAutoCancel(true).build()
+                val notification = NotificationCompat.Builder(applicationContext, "habits").setSmallIcon(com.habitly.app.R.drawable.ic_notification).setContentTitle(resources.getString(R.string.reminder_title))
+                    .setContentText(resources.getString(R.string.reminder_body, remaining)).setContentIntent(intent).setAutoCancel(true).build()
                 manager.notify(7, notification)
             }
             Reminders.schedule(applicationContext, s.preferences, append = true)

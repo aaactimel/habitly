@@ -1,5 +1,7 @@
 package com.habitly.app.backup
 
+import com.habitly.app.R
+
 import com.habitly.app.domain.*
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -11,7 +13,7 @@ object Backup {
         rateStarted = maxOf(LocalDate.now().toString(), s.maxDate), pomodoro = s.pomodoro.copy(rewardAfter = System.currentTimeMillis()))
     fun encode(s: AppState): String = json.encodeToString(AppState.serializer(), s)
     fun decode(text: String): AppState {
-        require(text.toByteArray().size <= MAX_BYTES) { "Файл больше 16 МБ" }
+        checkRule(text.toByteArray().size <= MAX_BYTES, R.string.backup_too_large)
         val s = json.decodeFromString(AppState.serializer(), text)
         validate(s)
         return Engine.unlockMilestones(upgrade(s).let { it.copy(pomodoro = it.pomodoro.copy(bootCount = -1)) }, LocalDate.parse(s.maxDate))
@@ -19,11 +21,11 @@ object Backup {
     fun validate(s: AppState) {
         fun date(v: String): LocalDate {
             val d = LocalDate.parse(v)
-            require(d.year in 2000..2200 && d.toString() == v) { "Некорректная дата" }
+            checkRule(d.year in 2000..2200 && d.toString() == v, R.string.invalid_date)
             return d
         }
-        fun unique(ids: List<String>) { require(ids.all { it.isNotBlank() && it.length <= 150 } && ids.distinct().size == ids.size) { "Повторяющиеся идентификаторы" } }
-        require(s.formatVersion in 1..4) { "Неподдерживаемая версия резервной копии" }
+        fun unique(ids: List<String>) { checkRule(ids.all { it.isNotBlank() && it.length <= 150 } && ids.distinct().size == ids.size, R.string.duplicate_ids) }
+        checkRule(s.formatVersion in 1..4, R.string.unsupported_backup)
         if (s.formatVersion == 1) require(s.milestones.isEmpty() && s.habits.none { it.deleted })
         PomodoroRules.validate(s.pomodoro)
         val start = date(s.started); val max = date(s.maxDate)

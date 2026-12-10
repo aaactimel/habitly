@@ -1,5 +1,9 @@
 package com.habitly.app.ui
 
+import androidx.compose.ui.platform.LocalResources
+
+import com.habitly.app.R
+
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -48,9 +52,9 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable fun ClockScreen(p: Pomodoro, rewards: List<TimerReward>, busy: Boolean, fullScreen: Boolean, setFullScreen: (Boolean) -> Unit, vm: AppViewModel) {
+    val resources = LocalResources.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current
     var now by remember { mutableStateOf(vm.timerTime()) }
@@ -71,7 +75,7 @@ import java.util.Locale
         seenRewardIds = rewards.map { it.id }.toSet()
         if (added.isNotEmpty()) {
             val earned = added.sumOf { it.xp }; val credited = added.sumOf { it.creditedXp }
-            rewardNotice = if (credited < earned) "+$earned XP · на баланс +$credited. Не переусердствуйте!" else "+$earned XP · отличный фокус"
+            rewardNotice = if (credited < earned) resources.getString(R.string.focus_credited, earned, credited) else resources.getString(R.string.focus_earned, earned)
             delay(3500); rewardNotice = null
         }
     }
@@ -129,36 +133,36 @@ import java.util.Locale
     val time = Instant.ofEpochMilli(now.wall).atZone(ZoneId.systemDefault())
     val clock: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(time.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru"))), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(time.format(DateTimeFormatter.ofPattern(resources.getString(R.string.clock_date_pattern), resources.configuration.locales[0])), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(time.format(DateTimeFormatter.ofPattern("HH:mm")), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = (maxWidth.value / 4.1f).coerceIn(32f, 110f).sp, maxLines = 1, letterSpacing = (-3).sp)
+                Text(time.format(DateTimeFormatter.ofPattern(resources.getString(R.string.clock_time_pattern))), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = (maxWidth.value / 4.1f).coerceIn(32f, 110f).sp, maxLines = 1, letterSpacing = (-3).sp)
             }
-            Text(time.format(DateTimeFormatter.ofPattern("ss")), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+            Text(time.format(DateTimeFormatter.ofPattern(resources.getString(R.string.clock_seconds_pattern))), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
         }
     }
     val pomodoro: @Composable () -> Unit = {
         val accent = if (timer.phase in setOf("break", "longBreak")) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(accent.copy(alpha = .13f), MaterialTheme.colorScheme.surface))).padding(if (fullScreen) 18.dp else 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Помодоро", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = { settings = true }, enabled = !busy) { Icon(Icons.Outlined.Tune, "Настроить помодоро") }
+                Text(resources.getString(R.string.pomodoro), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = { settings = true }, enabled = !busy) { Icon(Icons.Outlined.Tune, resources.getString(R.string.configure_pomodoro)) }
             }
-            AnimatedContent(timer.phase, label = "timerPhase") { phase -> Text(when (phase) { "break" -> "ПЕРЕРЫВ"; "longBreak" -> "ДОЛГИЙ ПЕРЕРЫВ"; "finished" -> "ГОТОВО"; else -> "ФОКУС" }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            AnimatedContent(timer.phase, label = "timerPhase") { phase -> Text(when (phase) { "break" -> resources.getString(R.string.break_phase); "longBreak" -> resources.getString(R.string.long_break_phase); "finished" -> resources.getString(R.string.finished_phase); else -> resources.getString(R.string.focus_phase) }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             val seconds = (PomodoroRules.remaining(timer, sampledNow) + 999) / 1000
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("%02d:%02d".format(seconds / 60, seconds % 60), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = (maxWidth.value / 6f).coerceIn(28f, 58f).sp, maxLines = 1)
+                Text(resources.getString(R.string.timer_countdown, seconds / 60, seconds % 60), fontFamily = HeadFont, fontWeight = FontWeight.Black, fontSize = (maxWidth.value / 6f).coerceIn(28f, 58f).sp, maxLines = 1)
             }
             LinearProgressIndicator(progress = { if (timer.phase == "finished") 1f else (1f - PomodoroRules.remaining(timer, sampledNow).toFloat() / PomodoroRules.duration(timer)).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = accent, gapSize = 0.dp, drawStopIndicator = {})
-            Text(if (timer.phase == "finished") "Все ${timer.cycles} цикла завершены" else "Цикл ${timer.cycle} из ${timer.cycles} · ${timer.workMinutes}/${timer.breakMinutes} мин", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Следующий полный рабочий цикл: ${10 + timer.completedWorks * 5} XP до дневного процента", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (timer.phase == "finished") resources.getString(R.string.cycles_completed, timer.cycles) else resources.getString(R.string.cycle_progress, timer.cycle, timer.cycles, timer.workMinutes, timer.breakMinutes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(resources.getString(R.string.next_cycle_reward, 10 + timer.completedWorks * 5), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(onClick = vm::resetTimer, enabled = !busy) { Icon(Icons.Outlined.RestartAlt, "Сбросить помодоро") }
+                FilledTonalIconButton(onClick = vm::resetTimer, enabled = !busy) { Icon(Icons.Outlined.RestartAlt, resources.getString(R.string.reset_pomodoro)) }
                 Button(onClick = vm::toggleTimer, enabled = !busy, modifier = Modifier.height(50.dp)) {
                     Icon(if (timer.running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (timer.running) "Пауза" else if (timer.phase == "finished") "Ещё раз" else "Начать")
+                    Text(if (timer.running) resources.getString(R.string.pause) else if (timer.phase == "finished") resources.getString(R.string.again) else resources.getString(R.string.start))
                 }
-                FilledTonalIconButton(onClick = vm::skipTimer, enabled = !busy && timer.phase != "finished") { Icon(Icons.Outlined.SkipNext, "Следующий этап · пропуск работы без XP") }
+                FilledTonalIconButton(onClick = vm::skipTimer, enabled = !busy && timer.phase != "finished") { Icon(Icons.Outlined.SkipNext, resources.getString(R.string.skip_phase)) }
             }
         }
     }
@@ -184,14 +188,14 @@ import java.util.Locale
         }
         AnimatedVisibility(visible = !fullScreen || showControls, modifier = Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = .94f)).padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = showPomodoro, onClick = { showPomodoro = !showPomodoro; interaction++ }, label = { Text("Помодоро") }, leadingIcon = { Icon(if (showPomodoro) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (showPomodoro) "Скрыть помодоро, таймер продолжит работу" else "Показать помодоро", Modifier.size(18.dp)) })
+                FilterChip(selected = showPomodoro, onClick = { showPomodoro = !showPomodoro; interaction++ }, label = { Text(resources.getString(R.string.pomodoro)) }, leadingIcon = { Icon(if (showPomodoro) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (showPomodoro) resources.getString(R.string.hide_pomodoro) else resources.getString(R.string.show_pomodoro), Modifier.size(18.dp)) })
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = {
                     orientationOverride = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     setFullScreen(true); interaction++
-                }) { Icon(Icons.Outlined.ScreenRotation, if (landscape) "Вертикальный режим" else "Горизонтальный режим") }
+                }) { Icon(Icons.Outlined.ScreenRotation, if (landscape) resources.getString(R.string.portrait) else resources.getString(R.string.landscape)) }
                 IconButton(onClick = { setFullScreen(!fullScreen); showControls = true; interaction++ }) {
-                    Icon(if (fullScreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen, if (fullScreen) "Вернуться в приложение" else "Скрыть интерфейс")
+                    Icon(if (fullScreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen, if (fullScreen) resources.getString(R.string.exit_fullscreen) else resources.getString(R.string.enter_fullscreen))
                 }
             }
         }
@@ -200,6 +204,7 @@ import java.util.Locale
 }
 
 @Composable private fun TimerSettings(p: Pomodoro, close: () -> Unit, save: (Int, Int, Int, Boolean, Int, Int) -> Unit) {
+    val resources = LocalResources.current
     var work by rememberSaveable { mutableStateOf(p.workMinutes.toString()) }
     var rest by rememberSaveable { mutableStateOf(p.breakMinutes.toString()) }
     var cycles by rememberSaveable { mutableStateOf(p.cycles.toString()) }
@@ -207,24 +212,24 @@ import java.util.Locale
     var longMinutes by rememberSaveable { mutableStateOf(p.longBreakMinutes.toString()) }
     var longEvery by rememberSaveable { mutableStateOf(p.longBreakEvery.toString()) }
     val valid = (!longEnabled || (longMinutes.toIntOrNull() in 1..180 && longEvery.toIntOrNull() in 1..100)) && work.toIntOrNull() in 1..180 && rest.toIntOrNull() in 1..120 && cycles.toIntOrNull() in 1..100
-    AlertDialog(onDismissRequest = close, title = { Text("Ваш ритм") }, text = {
+    AlertDialog(onDismissRequest = close, title = { Text(resources.getString(R.string.your_rhythm)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(work, { if (it.length <= 3) work = it.filter(Char::isDigit) }, label = { Text("Работа · 1–180 минут") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            OutlinedTextField(rest, { if (it.length <= 3) rest = it.filter(Char::isDigit) }, label = { Text("Перерыв · 1–120 минут") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            OutlinedTextField(cycles, { if (it.length <= 3) cycles = it.filter(Char::isDigit) }, label = { Text("Циклы · 1–100") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(work, { if (it.length <= 3) work = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.work_duration)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(rest, { if (it.length <= 3) rest = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.break_duration)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(cycles, { if (it.length <= 3) cycles = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.cycle_count)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = longEnabled, onCheckedChange = { longEnabled = it })
-                Text("Долгий перерыв", style = MaterialTheme.typography.titleMedium)
+                Text(resources.getString(R.string.long_break), style = MaterialTheme.typography.titleMedium)
             }
             if (longEnabled) {
-                OutlinedTextField(longMinutes, { if (it.length <= 3) longMinutes = it.filter(Char::isDigit) }, label = { Text("Долгий перерыв · 1–180 минут") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(longEvery, { if (it.length <= 3) longEvery = it.filter(Char::isDigit) }, label = { Text("Каждые N циклов · 1–100") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(longMinutes, { if (it.length <= 3) longMinutes = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.long_break_duration)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(longEvery, { if (it.length <= 3) longEvery = it.filter(Char::isDigit) }, label = { Text(resources.getString(R.string.long_break_interval)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
             OutlinedButton(onClick = {
                 val defaults = Pomodoro()
                 save(defaults.workMinutes, defaults.breakMinutes, defaults.cycles, defaults.longBreakEnabled, defaults.longBreakMinutes, defaults.longBreakEvery)
-            }, modifier = Modifier.fillMaxWidth()) { Text("Сбросить настройки · 30/5 × 3") }
-            Text("Сохранение или сброс настроек начнёт новый сеанс. После последнего цикла перерыва нет.", style = MaterialTheme.typography.bodySmall)
+            }, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.reset_timer_settings)) }
+            Text(resources.getString(R.string.timer_settings_hint), style = MaterialTheme.typography.bodySmall)
         }
-    }, confirmButton = { TextButton(onClick = { save(work.toInt(), rest.toInt(), cycles.toInt(), longEnabled, longMinutes.toIntOrNull()?.coerceIn(1, 180) ?: 15, longEvery.toIntOrNull()?.coerceIn(1, 100) ?: 4) }, enabled = valid) { Text("Сохранить") } }, dismissButton = { TextButton(onClick = close) { Text("Отмена") } })
+    }, confirmButton = { TextButton(onClick = { save(work.toInt(), rest.toInt(), cycles.toInt(), longEnabled, longMinutes.toIntOrNull()?.coerceIn(1, 180) ?: 15, longEvery.toIntOrNull()?.coerceIn(1, 100) ?: 4) }, enabled = valid) { Text(resources.getString(R.string.save)) } }, dismissButton = { TextButton(onClick = close) { Text(resources.getString(R.string.cancel)) } })
 }

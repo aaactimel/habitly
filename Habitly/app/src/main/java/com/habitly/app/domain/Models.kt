@@ -57,5 +57,8 @@ fun newId(): String = UUID.randomUUID().toString()
     }
 }
 
-class RuleViolation(message: String) : IllegalArgumentException(message)
-fun checkRule(value: Boolean, message: String) { if (!value) throw RuleViolation(message) }
+class RuleViolation(@param:androidx.annotation.StringRes val reason: Int, vararg val arguments: Any) : IllegalArgumentException()
+
+fun checkRule(value: Boolean, @androidx.annotation.StringRes reason: Int, vararg arguments: Any) {
+    if (!value) throw RuleViolation(reason, *arguments)
+}
