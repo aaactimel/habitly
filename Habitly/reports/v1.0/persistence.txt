@@ -1,0 +1,5 @@
+PASS: full persisted state unchanged after force-stop, cold launch and second force-stop.
+Habits: 1
+Earned XP: 100
+Spent XP: 80
+Balance: 20

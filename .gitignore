@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+**/build/
+.kotlin/
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+.externalNativeBuild/
+.cxx/
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+key.properties
+
+# Secrets
+.env
+.env.*
+secrets.properties
+
+# Build outputs
+*.apk
+*.aab
+
+# OS files
+.DS_Store
+Thumbs.db

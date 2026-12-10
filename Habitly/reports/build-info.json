@@ -1,0 +1,14 @@
+{
+  "applicationId": "com.habitly.app",
+  "versionName": "1.3.0",
+  "versionCode": 5,
+  "buildType": "debug",
+  "compileSdk": 37,
+  "targetSdk": 37,
+  "minSdk": 26,
+  "apkBytes": 20988607,
+  "apkSha256": "289aef0f1be1de616e5f5af97d7fc66dc0b93affc7449129bf1a58df5d5b3562",
+  "testsExecutedForThisVersion": false,
+  "lintExecutedForThisVersion": false,
+  "buildCommand": "./gradlew assembleDebug --offline"
+}

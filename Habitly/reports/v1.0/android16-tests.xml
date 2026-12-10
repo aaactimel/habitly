@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="6" failures="0" errors="0" skipped="0" time="15.403" timestamp="2026-11-29T07:17:51" hostname="localhost">
+  <testsuite name="com.habitly.app.DeviceTest" tests="6" failures="0" errors="0" skipped="0" time="14.364" timestamp="2026-11-29T07:17:51" hostname="localhost">
+    <properties>
+      <property name="device" value="Habitly_API36(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="invalidImportLeavesDatabaseUntouched" classname="com.habitly.app.DeviceTest" time="1.895" />
+    <testcase name="allScreensAndThemesRender" classname="com.habitly.app.DeviceTest" time="5.317" />
+    <testcase name="concurrentPurchaseTokenCommitsExactlyOnce" classname="com.habitly.app.DeviceTest" time="1.155" />
+    <testcase name="createCompleteUndoAndPersist" classname="com.habitly.app.DeviceTest" time="3.311" />
+    <testcase name="failedTransactionDoesNotChangeStoredState" classname="com.habitly.app.DeviceTest" time="1.456" />
+    <testcase name="concurrentCompletionsCommitExactlyOnce" classname="com.habitly.app.DeviceTest" time="1.23" />
+  </testsuite>
+</testsuites>

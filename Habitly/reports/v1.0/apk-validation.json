@@ -1,0 +1,53 @@
+{
+  "applicationId": "com.habitly.app",
+  "versionName": "1.0.0",
+  "buildType": "debug",
+  "compileSdk": 37,
+  "targetSdk": 37,
+  "minSdk": 26,
+  "apkBytes": 20764538,
+  "apkSha256": "24bf5c045ad59632b7b5f90d11d4994a3e81e26af5cc99005897a584e6917ad4",
+  "unitTestsPassed": 46,
+  "instrumentationTestsPassedOnAndroid16": 7,
+  "physicalSamsungS24Tested": false,
+  "android17RuntimeVerified": false,
+  "nativeLoadSegmentAlignment": {
+    "lib/arm64-v8a/libandroidx.graphics.path.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/arm64-v8a/libdatastore_shared_counter.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/armeabi-v7a/libandroidx.graphics.path.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/armeabi-v7a/libdatastore_shared_counter.so": [
+      16384,
+      16384
+    ],
+    "lib/x86/libandroidx.graphics.path.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/x86/libdatastore_shared_counter.so": [
+      16384,
+      16384
+    ],
+    "lib/x86_64/libandroidx.graphics.path.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/x86_64/libdatastore_shared_counter.so": [
+      16384,
+      16384
+    ]
+  }
+}

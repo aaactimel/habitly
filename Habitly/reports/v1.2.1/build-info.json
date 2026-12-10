@@ -1,0 +1,14 @@
+{
+  "applicationId": "com.habitly.app",
+  "versionName": "1.2.1",
+  "versionCode": 4,
+  "buildType": "debug",
+  "compileSdk": 37,
+  "targetSdk": 37,
+  "minSdk": 26,
+  "apkBytes": 20634008,
+  "apkSha256": "3359124556302a8671aa046fcf70b6276617a30838a453df7b597a9009e5c449",
+  "testsExecutedForThisVersion": false,
+  "lintExecutedForThisVersion": false,
+  "buildCommand": "./gradlew assembleDebug --offline"
+}

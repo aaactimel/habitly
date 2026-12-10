@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.habitly.app.EngineTest" tests="46" skipped="0" failures="0" errors="0" timestamp="2026-11-29T16:38:19.421Z" hostname="fedora" time="0.266">
+  <properties/>
+  <testcase name="purchaseKeepsHistoricalEarnedXp" classname="com.habitly.app.EngineTest" time="0.043"/>
+  <testcase name="weeklyGrantAtSevenCalendarDays" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="randomYearLedgerAndInventoryStayConsistent" classname="com.habitly.app.EngineTest" time="0.203"/>
+  <testcase name="fullFreezeInventoryRejectsPurchase" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="archivedHabitFreesSlot" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="purchaseDoesNotMoveGrantTimer" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="undoUpdatesStreak" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="insufficientBalanceIsRejected" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="archivedSchedulePreservesPast" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="futureStartIsNotDue" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="discountOnExactlyThreeDates" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="freezePreservesButDoesNotIncreaseStreak" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="rollbackCannotEarnAgain" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="forgedLedgerRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="corruptBackupRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="duplicateBackupCompletionsRejected" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="weekMilestoneGetsPersistentDate" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="skippedWeeksApplyInChronologicalOrder" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="hugePriceRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="consecutiveDaysIncreaseStreak" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="recompletionPreservesOriginalXp" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="multipleTasksCountAsOneStreakDay" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="undoUsesActualDoubledAmount" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="neutralDaysNeitherConsumeNorReset" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="bonusSurvivesSerialization" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="midnightEndsBonus" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="doublePurchaseTokenIsIdempotent" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="secondMissResetsWhenNoFreezes" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="undoCannotRerollBonus" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="followingTaskIsDoubled" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="scheduleUsesCalendarDays" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="undoCannotMakeBalanceNegative" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="incompatibleBackupRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="bonusProbabilityExamples" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="activationTaskIsNotDoubled" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="clockRollbackDoesNotReplayCalendar" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="allMissedDaysAreProcessedOnce" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="rewardEditDoesNotRewriteHistory" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="backupRoundTripWithAllOperations" classname="com.habitly.app.EngineTest" time="0.002"/>
+  <testcase name="duplicateCompletionIsIdempotent" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="sixteenthHabitRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="leapYearSchedule" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="thirtiethCustomProductRejected" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="doubleUndoIsIdempotent" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <testcase name="negativeRewardRejected" classname="com.habitly.app.EngineTest" time="0.001"/>
+  <testcase name="grantAtCapacityDoesNotStockpile" classname="com.habitly.app.EngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
