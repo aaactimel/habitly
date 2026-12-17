@@ -15,6 +15,20 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class DeviceTest {
+    companion object {
+        @BeforeClass @JvmStatic
+        fun configureTestDevice() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                context.getSystemService(android.app.LocaleManager::class.java).applicationLocales =
+                    android.os.LocaleList.forLanguageTags(AppLanguage.RUSSIAN)
+            } else {
+                context.getSharedPreferences("app_language", 0).edit().putString("language", AppLanguage.RUSSIAN).apply()
+            }
+            context.getSharedPreferences("prompts", 0).edit().putBoolean("star_shown", true).apply()
+        }
+    }
+
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val today get() = LocalDate.now()
     private val repo get() = (compose.activity.application as HabitlyApplication).repository

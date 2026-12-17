@@ -69,13 +69,21 @@ class EngineTest {
         val s = Engine.advance(initial(), d.plusDays(22))
         assertEquals(22, s.days.size); assertEquals(4, s.days.count { it.frozen }); assertEquals(0, s.freezes)
     }
+    private fun fundedForFreeze(): AppState {
+        var state = initial(3, 500)
+        repeat(6) { day ->
+            repeat(3) { state = complete(state, d.plusDays(day.toLong()), "h$it") }
+        }
+        return state
+    }
+
     @Test fun purchaseDoesNotMoveGrantTimer() {
-        var s = initial(3, 500); repeat(3) { s = complete(s, id = "h$it") }
-        val next = s.nextGrant; s = Engine.buy(s, "freeze", "token", d, 123456789)
+        var s = fundedForFreeze()
+        val next = s.nextGrant; s = Engine.buy(s, "freeze", "token", d.plusDays(5), 123456789)
         assertEquals(next, s.nextGrant); assertEquals(2, s.freezes)
     }
     @Test fun discountOnExactlyThreeDates() {
-        for (n in 1..31) assertEquals(if (n in listOf(10, 20, 23)) 1125L else 1500L, Engine.freezePrice(d.withDayOfMonth(n)))
+        for (n in 1..31) assertEquals(if (n in listOf(10, 20, 23)) 3750L else 5000L, Engine.freezePrice(d.withDayOfMonth(n)))
     }
     @Test fun bonusProbabilityExamples() {
         listOf(1 to .03, 2 to .03, 3 to .06, 5 to .09, 10 to .15, 15 to .24).forEach { (n, expected) -> assertEquals(expected, Engine.probability(n), .0000001) }
@@ -90,7 +98,7 @@ class EngineTest {
     }
     @Test fun midnightEndsBonus() {
         val s = complete(complete(initial(), roll = 0.0), d.plusDays(1))
-        assertEquals(200L, s.balance); assertFalse(Engine.bonus(s, d.plusDays(1)))
+        assertEquals(210L, s.balance); assertFalse(Engine.bonus(s, d.plusDays(1)))
     }
     @Test fun bonusSurvivesSerialization() {
         val s = complete(initial(), roll = 0.0)
@@ -156,8 +164,8 @@ class EngineTest {
     }
     @Test(expected = RuleViolation::class) fun rollbackCannotEarnAgain() { complete(Engine.advance(initial(), d.plusDays(2)), d) }
     @Test fun backupRoundTripWithAllOperations() {
-        var s = initial(3, 500); repeat(3) { s = complete(s, id = "h$it") }
-        s = Engine.buy(s, "freeze", "token", d, 123456789)
+        var s = fundedForFreeze()
+        s = Engine.buy(s, "freeze", "token", d.plusDays(5), 123456789)
         s = Engine.advance(s, d.plusDays(20))
         assertEquals(s, Backup.decode(Backup.encode(s)))
     }

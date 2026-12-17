@@ -1,8 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.habitly.app.ui
 
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
+import com.habitly.app.BuildConfig
 import com.habitly.app.AppLanguage
 import androidx.compose.ui.platform.LocalResources
 
@@ -149,13 +148,30 @@ import java.time.format.DateTimeFormatter
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Panel {
             Text(resources.getString(R.string.language), style = MaterialTheme.typography.titleLarge)
-            listOf(AppLanguage.ENGLISH to R.string.language_english, AppLanguage.RUSSIAN to R.string.language_russian).forEach { (tag, label) ->
-                val selected = resources.configuration.locales[0].toLanguageTag() == tag
-                Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
-                    activity?.let { AppLanguage.select(it, tag) }
-                }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = selected, onClick = null)
-                    Text(resources.getString(label))
+            val languages = mapOf(
+                AppLanguage.ENGLISH to R.string.language_english,
+                AppLanguage.RUSSIAN to R.string.language_russian
+            )
+            val selected = AppLanguage.selected(LocalContext.current)
+            var expanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(expanded, { expanded = it }) {
+                OutlinedTextField(
+                    value = resources.getString(languages.getValue(selected)),
+                    onValueChange = {},
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }
+                )
+                ExposedDropdownMenu(expanded, { expanded = false }) {
+                    languages.forEach { (tag, label) ->
+                        DropdownMenuItem(
+                            text = { Text(resources.getString(label)) },
+                            onClick = {
+                                expanded = false
+                                activity?.let { AppLanguage.select(it, tag) }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -180,7 +196,10 @@ import java.time.format.DateTimeFormatter
         Panel {
             Text(resources.getString(R.string.created_by), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { runCatching { uriHandler.openUri("https://openai.com") } }) { Text(resources.getString(R.string.openai_link)) }
+            TextButton(onClick = { runCatching { uriHandler.openUri(REPOSITORY_URL) } }) {
+                Text(resources.getString(R.string.star_link))
+            }
         }
-        TextButton(onClick = licenses, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.about_version)) }
+        TextButton(onClick = licenses, modifier = Modifier.fillMaxWidth()) { Text(resources.getString(R.string.about_version, BuildConfig.VERSION_NAME)) }
     }
 }

@@ -10,7 +10,13 @@ import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
+import java.time.LocalTime
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -45,6 +51,7 @@ import java.time.LocalDate
     HabitlyTheme(s?.preferences?.theme ?: appearance) {
         if (s == null) { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(40.dp)) { CircularProgressIndicator() } }; return@HabitlyTheme }
         val context = LocalContext.current
+        StarPrompt()
         val pickerTheme = if (MaterialTheme.colorScheme.background.luminance() < .5f) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         var today by remember { mutableStateOf(LocalDate.now()) }
@@ -106,7 +113,11 @@ import java.time.LocalDate
                 }
             }, snackbarHost = { SnackbarHost(snack) }
         ) { padding ->
-            NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
+            NavHost(
+                nav, "home", Modifier.padding(padding).consumeWindowInsets(padding),
+                enterTransition = { fadeIn(tween(350)) },
+                exitTransition = { fadeOut(tween(350)) }
+            ) {
                 composable("home") { HomeScreen(s, today, busy, vm::complete, { editHabit = it }, { creatingHabit = true }, { nav.navigate("manage") }, vm::undo, { nav.navigate("streak") }) }
                 composable("calendar") { CalendarScreen(s, today) }
                 composable("stats") { StatsScreen(s, today, { nav.navigate("streak") }) }
@@ -145,6 +156,39 @@ import java.time.LocalDate
             }
         }
         pendingImport?.let { imported -> AlertDialog(onDismissRequest = { pendingImport = null }, title = { Text(resources.getString(R.string.replace_data_title)) }, text = { Text(resources.getString(R.string.replace_data_summary, imported.habits.count { !it.deleted }, imported.completions.count { !it.voided }, resources.xp(imported.balance))) }, confirmButton = { TextButton(onClick = { vm.importState(imported); pendingImport = null }) { Text(resources.getString(R.string.replace)) } }, dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(resources.getString(R.string.cancel)) } }) }
-        if (license) AlertDialog(onDismissRequest = { license = false }, title = { Text(resources.getString(R.string.about)) }, text = { LazyColumn { item { Text(resources.getString(R.string.about_licenses) + context.assets.open("licenses/Unbounded.txt").bufferedReader().use { it.readText() } + "\n\n" + context.assets.open("licenses/Manrope.txt").bufferedReader().use { it.readText() }) } } }, confirmButton = { TextButton(onClick = { license = false }) { Text(resources.getString(R.string.done)) } })
+        if (license) AlertDialog(onDismissRequest = { license = false }, title = { Text(resources.getString(R.string.about)) }, text = { LazyColumn { item { Text(resources.getString(R.string.about_licenses, BuildConfig.VERSION_NAME) + context.assets.open("licenses/Unbounded.txt").bufferedReader().use { it.readText() } + "\n\n" + context.assets.open("licenses/Manrope.txt").bufferedReader().use { it.readText() }) } } }, confirmButton = { TextButton(onClick = { license = false }) { Text(resources.getString(R.string.done)) } })
+    }
+}
+
+internal const val REPOSITORY_URL = "https://github.com/aaactimel/Habitly"
+
+@Composable
+private fun StarPrompt() {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    var visible by rememberSaveable { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) {
+        val preferences = context.getSharedPreferences("prompts", android.content.Context.MODE_PRIVATE)
+        if (LocalTime.now().hour >= 19 && !preferences.getBoolean("star_shown", false)) {
+            preferences.edit().putBoolean("star_shown", true).apply()
+            visible = true
+        }
+        onStopOrDispose {}
+    }
+    if (visible) {
+        AlertDialog(
+            onDismissRequest = { visible = false },
+            title = { Text(stringResource(R.string.star_title)) },
+            text = { Text(stringResource(R.string.star_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    visible = false
+                    runCatching { uriHandler.openUri(REPOSITORY_URL) }
+                }) { Text(stringResource(R.string.star_open)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { visible = false }) { Text(stringResource(R.string.star_dismiss)) }
+            }
+        )
     }
 }
