@@ -59,6 +59,7 @@ fun Resources.rateLabel(rate: Int): String {
     return getString(if (rate > 0) R.string.rate_positive else R.string.rate_other, percent)
 }
 fun Resources.dayWord(n: Int): String = when {
+    configuration.locales[0].language == "en" -> getString(if (n == 1) R.string.days_one else R.string.days_many)
     n % 100 in 11..14 -> getString(R.string.days_many)
     n % 10 == 1 -> getString(R.string.days_one)
     n % 10 in 2..4 -> getString(R.string.days_few)
