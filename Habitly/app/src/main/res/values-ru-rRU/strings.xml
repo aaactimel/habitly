@@ -31,7 +31,7 @@
     <string name="replace">Заменить</string>
     <string name="cancel">Отмена</string>
     <string name="about">О приложении</string>
-    <string name="about_licenses">Habitly %1$s\nПолностью офлайн. Без рекламы и аккаунтов.\n\nШрифты Unbounded и Manrope — SIL Open Font License 1.1. Иконки Material — Apache 2.0.\n\n</string>
+    <string name="about_licenses">Habitly %1$s\nРаботает офлайн. При запуске проверяет обновления на GitHub. Без рекламы и аккаунтов.\n\nШрифты Unbounded и Manrope — SIL Open Font License 1.1. Иконки Material — Apache 2.0.\n\n</string>
     <string name="done">Готово</string>
     <string name="screen_stays_on">Затемнение экрана предотвращается</string>
     <string name="save_failed">Не удалось сохранить изменения</string>
@@ -340,4 +340,9 @@
     <string name="language_english">🇺🇸 English</string>
     <string name="rate_positive">+%1$s%%</string>
     <string name="rate_other">%1$s%%</string>
+    <string name="update_title">Доступна Habitly %1$s</string>
+    <string name="update_message">Открыть страницу релиза на GitHub для скачивания обновления?</string>
+    <string name="update_open">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_open_failed">Не удалось открыть GitHub.</string>
 </resources>

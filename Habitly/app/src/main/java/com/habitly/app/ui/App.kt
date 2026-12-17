@@ -51,7 +51,7 @@ import java.time.LocalDate
     HabitlyTheme(s?.preferences?.theme ?: appearance) {
         if (s == null) { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(40.dp)) { CircularProgressIndicator() } }; return@HabitlyTheme }
         val context = LocalContext.current
-        StarPrompt()
+        StartupPrompts(vm)
         val pickerTheme = if (MaterialTheme.colorScheme.background.luminance() < .5f) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         var today by remember { mutableStateOf(LocalDate.now()) }
@@ -160,10 +160,9 @@ import java.time.LocalDate
     }
 }
 
-internal const val REPOSITORY_URL = "https://github.com/aaactimel/Habitly"
-
 @Composable
-private fun StarPrompt() {
+private fun StartupPrompts(vm: AppViewModel) {
+    val update by vm.availableUpdate.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     var visible by rememberSaveable { mutableStateOf(false) }
@@ -175,7 +174,24 @@ private fun StarPrompt() {
         }
         onStopOrDispose {}
     }
-    if (visible) {
+    val tag = update
+    if (tag != null) {
+        AlertDialog(
+            onDismissRequest = vm::postponeUpdate,
+            title = { Text(stringResource(R.string.update_title, tag.removePrefix("v"))) },
+            text = { Text(stringResource(R.string.update_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching { uriHandler.openUri("$REPOSITORY_URL/releases/tag/$tag") }
+                        .onSuccess { vm.postponeUpdate() }
+                        .onFailure { vm.message(context.getString(R.string.update_open_failed)) }
+                }) { Text(stringResource(R.string.update_open)) }
+            },
+            dismissButton = {
+                TextButton(onClick = vm::postponeUpdate) { Text(stringResource(R.string.update_later)) }
+            }
+        )
+    } else if (visible) {
         AlertDialog(
             onDismissRequest = { visible = false },
             title = { Text(stringResource(R.string.star_title)) },

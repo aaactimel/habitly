@@ -31,7 +31,7 @@
     <string name="replace">Replace</string>
     <string name="cancel">Cancel</string>
     <string name="about">About</string>
-    <string name="about_licenses">Habitly %1$s\nFully offline. No ads or accounts.\n\nUnbounded and Manrope fonts — SIL Open Font License 1.1. Material icons — Apache 2.0.\n\n</string>
+    <string name="about_licenses">Habitly %1$s\nWorks offline. Checks GitHub for updates at startup. No ads or accounts.\n\nUnbounded and Manrope fonts — SIL Open Font License 1.1. Material icons — Apache 2.0.\n\n</string>
     <string name="done">Done</string>
     <string name="screen_stays_on">Screen stays on</string>
     <string name="save_failed">Could not save changes</string>
@@ -340,4 +340,9 @@
     <string name="language_english">🇺🇸 English</string>
     <string name="rate_positive">+%1$s%%</string>
     <string name="rate_other">%1$s%%</string>
+    <string name="update_title">Habitly %1$s is available</string>
+    <string name="update_message">Open the GitHub release page to download the update?</string>
+    <string name="update_open">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_open_failed">Could not open GitHub.</string>
 </resources>

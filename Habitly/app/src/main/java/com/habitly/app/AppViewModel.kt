@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.habitly.app.domain.*
 import com.habitly.app.notifications.Reminders
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.time.LocalDate
@@ -19,6 +20,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val appearance = repo.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, "light")
     val busy = MutableStateFlow(false)
     val notices = MutableSharedFlow<Notice>(extraBufferCapacity = 10)
+    private val update = MutableStateFlow<String?>(null)
+    val availableUpdate = update.asStateFlow()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            update.value = checkRelease(BuildConfig.VERSION_NAME)
+        }
+    }
+
+    fun postponeUpdate() {
+        update.value = null
+    }
+
     private val random = SecureRandom()
     fun showClockWarningOnce() {
         if (getApplication<HabitlyApplication>().claimClockWarning()) message(resources.getString(R.string.screen_stays_on))

@@ -2,6 +2,7 @@
 package com.habitly.app.ui
 
 import com.habitly.app.BuildConfig
+import com.habitly.app.REPOSITORY_URL
 import com.habitly.app.AppLanguage
 import androidx.compose.ui.platform.LocalResources
 
